@@ -1,0 +1,30 @@
+name: Paper-only CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Syntax check
+        run: python -m compileall -q .
+      - name: Offline integration tests
+        run: python -m unittest discover -v -p 'test_*.py'
+      - name: Paper-only health check
+        run: python healthcheck.py --root /tmp/paper-ci-empty
+      - name: Import dashboard dependencies
+        run: python -c "import streamlit,pandas,websockets,config,paper,discovery,monitor,scoring,v5_engine,v6_portfolio,ws_paper,ws_paper_v6"
